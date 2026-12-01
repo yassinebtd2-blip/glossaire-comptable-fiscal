@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr-CA" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glossaire comptable et fiscal EN → FR</title>
+<meta name="description" content="Glossaire de termes comptables et fiscaux anglais-français (terminologie canadienne), avec prononciation et mode hors ligne.">
+<meta name="theme-color" content="#0f5c4d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1513" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Glossaire">
+<link rel="stylesheet" href="styles.css">
+<script>
+  try { var t = localStorage.getItem('gcf-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">EN<br>FR</span>
+    <div>
+      <h1>Glossaire comptable &amp; fiscal</h1>
+      <p class="sub">Anglais → français (Canada) · <span id="count"></span></p>
+    </div>
+  </div>
+  <div class="tools">
+    <button id="voiceBtn" class="icon-btn" aria-label="Réglages de la voix" title="Voix">🔊</button>
+    <button id="themeBtn" class="icon-btn" aria-label="Changer de thème" title="Thème"><span id="themeIcon">🌓</span></button>
+  </div>
+</header>
+
+<div class="search-wrap">
+  <label class="search">
+    <span aria-hidden="true">⌕</span>
+    <input id="q" type="search" placeholder="Rechercher en anglais ou en français…" autocomplete="off" spellcheck="false" aria-label="Rechercher un terme">
+  </label>
+  <nav id="cats" class="cats" aria-label="Catégories"></nav>
+</div>
+
+<main>
+  <p id="resultInfo" class="result-info" aria-live="polite"></p>
+  <ul id="list" class="list"></ul>
+  <div id="empty" class="empty" hidden>
+    <p>Aucun terme trouvé.</p>
+    <p class="muted">Essaie un autre mot, ou retire les accents.</p>
+  </div>
+</main>
+
+<dialog id="voiceDlg">
+  <form method="dialog">
+    <h2>Voix</h2>
+    <label>Voix anglaise
+      <select id="voiceEn"></select>
+    </label>
+    <label>Voix française
+      <select id="voiceFr"></select>
+    </label>
+    <label>Vitesse <output id="rateOut">1,0</output>
+      <input id="rate" type="range" min="0.5" max="1.5" step="0.1" value="1">
+    </label>
+    <label class="check"><input id="readDef" type="checkbox"> Lire aussi la définition</label>
+    <p id="voiceNote" class="muted small"></p>
+    <div class="dlg-actions">
+      <button type="button" id="testVoice" class="btn ghost">Tester</button>
+      <button class="btn">Fermer</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<footer class="foot">
+  <p>Terminologie inspirée des usages de CPA Canada, de l'ARC, de Revenu Québec et de l'OQLF. Vérifie toujours les textes officiels pour un usage professionnel.</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
