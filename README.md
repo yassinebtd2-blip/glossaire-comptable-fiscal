@@ -1,6 +1,9 @@
 # Glossaire comptable et fiscal EN → FR
 
-Application web progressive (PWA) qui regroupe 591 termes comptables et fiscaux anglais avec leur traduction française (terminologie canadienne : ARC, Revenu Québec, NCECF, IFRS, TPS/TVH/TVQ).
+Application web progressive (PWA) avec deux onglets :
+
+- **Glossaire** : 591 termes comptables et fiscaux anglais avec leur traduction française (terminologie canadienne : ARC, Revenu Québec, NCECF, IFRS, TPS/TVH/TVQ).
+- **CMA** : 474 termes de l'examen CMA (parties 1 et 2, sections 1A à 2F) et 164 abréviations, avec les variantes Canada / France. Données dans `cma.js`.
 
 **Fonctions**
 - Recherche instantanée en anglais ou en français (avec ou sans accents)

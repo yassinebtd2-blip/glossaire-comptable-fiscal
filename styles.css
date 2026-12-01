@@ -77,6 +77,20 @@ h1 { margin: 0; font-size: 1.15rem; line-height: 1.2; }
 }
 .icon-btn:hover { border-color: var(--accent); }
 
+.tabs-wrap { max-width: 860px; margin: 0 auto; padding: 6px 16px 0; }
+.tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  background: var(--surface-2); border-radius: 12px; padding: 4px;
+}
+.tab {
+  border: 0; background: transparent; border-radius: 9px; padding: 9px 12px;
+  font-weight: 600; cursor: pointer; color: var(--muted);
+}
+.tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.sub-en { margin: 0; color: var(--text); font-size: .95rem; }
+.card.abbr .en { color: var(--accent); letter-spacing: .02em; }
+.card.abbr .fr { color: var(--muted); font-weight: 500; }
+
 .search-wrap {
   position: sticky; top: 0; z-index: 5;
   background: var(--bg);
@@ -122,7 +136,7 @@ main { max-width: 860px; margin: 0 auto; padding: 4px 16px 24px; }
 .en { font-weight: 650; font-size: 1.05rem; margin: 0; overflow-wrap: anywhere; }
 .fr { color: var(--accent); font-weight: 600; margin: 2px 0 0; overflow-wrap: anywhere; }
 .def { color: var(--muted); margin: 8px 0 0; font-size: .92rem; }
-.meta { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .tag {
   font-size: .72rem; text-transform: uppercase; letter-spacing: .04em;
   background: var(--surface-2); color: var(--muted);
@@ -140,7 +154,7 @@ main { max-width: 860px; margin: 0 auto; padding: 4px 16px 24px; }
 .say {
   display: inline-flex; align-items: center; gap: 4px;
   border: 1px solid var(--line); background: transparent; border-radius: 999px;
-  padding: 2px 9px; font-size: .75rem; cursor: pointer; color: var(--muted);
+  padding: 2px 9px; font-size: .75rem; cursor: pointer; color: var(--muted); white-space: nowrap;
 }
 .say:hover { border-color: var(--accent); color: var(--accent); }
 mark { background: color-mix(in srgb, var(--gold) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }

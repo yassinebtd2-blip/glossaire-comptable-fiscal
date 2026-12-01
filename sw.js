@@ -1,10 +1,11 @@
-var CACHE = 'gcf-v1';
+var CACHE = 'gcf-v2';
 var ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './data.js',
+  './cma.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

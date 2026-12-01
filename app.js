@@ -24,27 +24,67 @@
     return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
   };
 
-  var terms = (window.TERMS || []).map(function (t, i) {
-    return { id: i, en: t[0], fr: t[1], cat: t[2], def: t[3], key: norm(t[0] + ' | ' + t[1] + ' | ' + t[3]), keyEn: norm(t[0]), keyFr: norm(t[1]) };
-  }).sort(function (a, b) { return a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }); });
+  var CMA = window.CMA || { sections: {}, terms: [], abbr: [] };
+
+  var byEn = function (a, b) { return a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }); };
+  function mk(o) {
+    o.key = norm([o.en, o.sub || '', o.fr, o.def || ''].join(' | '));
+    o.keyEn = norm(o.en); o.keyFr = norm(o.fr); o.keySub = norm(o.sub || '');
+    return o;
+  }
+
+  // Onglet « Glossaire »
+  var gloss = (window.TERMS || []).map(function (t, i) {
+    return mk({ id: 'g' + i, en: t[0], fr: t[1], cat: t[2], def: t[3], fav: t[0], tag: CATS[t[2]] });
+  }).sort(byEn);
+
+  // Onglet « CMA » : termes par section + abréviations
+  var cma = CMA.terms.map(function (t, i) {
+    return mk({ id: 'c' + i, en: t[1], fr: t[2], cat: t[0], fav: 'cma:' + t[1], tag: t[0] + ' · ' + (CMA.sections[t[0]] || '') });
+  }).sort(byEn).concat(CMA.abbr.map(function (a, i) {
+    return mk({ id: 'a' + i, en: a[0], sub: a[1], fr: a[2], cat: 'abbr', abbr: true, fav: 'abbr:' + a[0] + '|' + a[1], tag: 'Abréviation' });
+  }).sort(byEn));
+
+  var TABS = {
+    gloss: { items: gloss, label: 'termes', cats: Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }) },
+    cma: {
+      items: cma, label: 'termes et abréviations',
+      cats: Object.keys(CMA.sections).map(function (k) { return [k, k + ' · ' + CMA.sections[k]]; }).concat([['abbr', 'Abréviations']])
+    }
+  };
 
   var favs = new Set(store.get('gcf-favs', []).map(String));
-  var state = { q: '', cat: 'all' };
+  var savedTab = store.get('gcf-tab', 'gloss');
+  var state = { tab: TABS[savedTab] ? savedTab : 'gloss', q: '', cat: 'all' };
 
   var $ = function (id) { return document.getElementById(id); };
   var listEl = $('list'), qEl = $('q'), catsEl = $('cats'), infoEl = $('resultInfo'), emptyEl = $('empty');
-  var favKey = function (t) { return t.en; };
+  var items = function () { return TABS[state.tab].items; };
 
-  $('count').textContent = terms.length + ' termes';
+  /* ---------- Onglets ---------- */
+  function renderTabs() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      var on = b.dataset.tab === state.tab;
+      b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+    });
+    $('count').textContent = items().length + ' ' + TABS[state.tab].label;
+    qEl.placeholder = state.tab === 'cma' ? 'Rechercher un terme ou un sigle CMA…' : 'Rechercher en anglais ou en français…';
+  }
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab'); if (!b || b.dataset.tab === state.tab) return;
+    state.tab = b.dataset.tab; state.cat = 'all';
+    store.set('gcf-tab', state.tab);
+    renderTabs(); renderCats(); render(); window.scrollTo({ top: 0 });
+  });
 
   /* ---------- Catégories ---------- */
   function renderCats() {
-    var counts = {};
-    terms.forEach(function (t) { counts[t.cat] = (counts[t.cat] || 0) + 1; });
-    var nFav = terms.filter(function (t) { return favs.has(favKey(t)); }).length;
-    var items = [['all', 'Tout', terms.length], ['fav', '★ Favoris', nFav]]
-      .concat(Object.keys(CATS).map(function (k) { return [k, CATS[k], counts[k] || 0]; }));
-    catsEl.innerHTML = items.map(function (c) {
+    var counts = {}, list = items();
+    list.forEach(function (t) { counts[t.cat] = (counts[t.cat] || 0) + 1; });
+    var nFav = list.filter(function (t) { return favs.has(t.fav); }).length;
+    var chips = [['all', 'Tout', list.length], ['fav', '★ Favoris', nFav]]
+      .concat(TABS[state.tab].cats.map(function (c) { return [c[0], c[1], counts[c[0]] || 0]; }));
+    catsEl.innerHTML = chips.map(function (c) {
       return '<button class="chip" data-cat="' + c[0] + '" aria-pressed="' + (state.cat === c[0]) + '">' +
         esc(c[1]) + '<span class="n">' + c[2] + '</span></button>';
     }).join('');
@@ -59,6 +99,7 @@
   function highlight(text, q) {
     if (!q) return esc(text);
     var n = norm(text), out = '', i = 0, idx;
+    if (n.length !== text.length) return esc(text);
     while ((idx = n.indexOf(q, i)) !== -1) {
       out += esc(text.slice(i, idx)) + '<mark>' + esc(text.slice(idx, idx + q.length)) + '</mark>';
       i = idx + q.length;
@@ -70,16 +111,16 @@
 
   function filter() {
     var q = norm(state.q.trim());
-    var res = terms.filter(function (t) {
-      if (state.cat === 'fav' && !favs.has(favKey(t))) return false;
+    var res = items().filter(function (t) {
+      if (state.cat === 'fav' && !favs.has(t.fav)) return false;
       if (state.cat !== 'all' && state.cat !== 'fav' && t.cat !== state.cat) return false;
       return !q || t.key.indexOf(q) !== -1;
     });
     if (q) {
       var score = function (t) {
-        if (t.keyEn === q || t.keyFr === q) return 0;
-        if (t.keyEn.indexOf(q) === 0 || t.keyFr.indexOf(q) === 0) return 1;
-        if (t.keyEn.indexOf(q) !== -1 || t.keyFr.indexOf(q) !== -1) return 2;
+        if (t.keyEn === q || t.keyFr === q || t.keySub === q) return 0;
+        if (t.keyEn.indexOf(q) === 0 || t.keyFr.indexOf(q) === 0 || t.keySub.indexOf(q) === 0) return 1;
+        if (t.keyEn.indexOf(q) !== -1 || t.keyFr.indexOf(q) !== -1 || t.keySub.indexOf(q) !== -1) return 2;
         return 3;
       };
       res.sort(function (a, b) { return score(a) - score(b); });
@@ -88,18 +129,19 @@
   }
 
   function cardHTML(t, q) {
-    var fav = favs.has(favKey(t));
-    return '<li class="card" data-id="' + t.id + '">' +
+    var fav = favs.has(t.fav);
+    return '<li class="card' + (t.abbr ? ' abbr' : '') + '" data-id="' + t.id + '">' +
       '<div class="row"><div class="terms">' +
       '<p class="en" lang="en">' + highlight(t.en, q) + '</p>' +
+      (t.sub ? '<p class="sub-en" lang="en">' + highlight(t.sub, q) + '</p>' : '') +
       '<p class="fr" lang="fr-CA">' + highlight(t.fr, q) + '</p>' +
       '</div><div class="actions">' +
       '<button class="act" data-act="speak" aria-label="Écouter le terme et sa traduction" title="Écouter">🔊</button>' +
       '<button class="act' + (fav ? ' on' : '') + '" data-act="fav" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Retirer des favoris' : 'Ajouter aux favoris') + '" title="Favori">' + (fav ? '★' : '☆') + '</button>' +
       '<button class="act" data-act="copy" aria-label="Copier" title="Copier">⧉</button>' +
       '</div></div>' +
-      '<p class="def">' + highlight(t.def, q) + '</p>' +
-      '<div class="meta"><span class="tag">' + esc(CATS[t.cat]) + '</span>' +
+      (t.def ? '<p class="def">' + highlight(t.def, q) + '</p>' : '') +
+      '<div class="meta"><span class="tag">' + esc(t.tag) + '</span>' +
       '<button class="say" data-act="say-en">EN ▶</button><button class="say" data-act="say-fr">FR ▶</button></div>' +
       '</li>';
   }
@@ -113,7 +155,7 @@
     } else {
       emptyEl.innerHTML = '<p>Aucun terme trouvé.</p><p class="muted">Essaie un autre mot, ou une autre catégorie.</p>';
     }
-    infoEl.textContent = current.length === terms.length ? '' :
+    infoEl.textContent = current.length === items().length ? '' :
       current.length + (current.length > 1 ? ' résultats' : ' résultat');
     more();
   }
@@ -134,17 +176,24 @@
     deb = setTimeout(function () { state.q = qEl.value; render(); }, 80);
   });
 
-  var byId = {}; terms.forEach(function (t) { byId[t.id] = t; });
+  var byId = {}; gloss.concat(cma).forEach(function (t) { byId[t.id] = t; });
+
+  // Pour la voix : garder seulement la variante canadienne quand le français indique « (Canada) / … (France) ».
+  function frSpoken(fr) {
+    var m = fr.match(/^(.*?)\s*\(Canada\)/);
+    return m ? m[1] : fr;
+  }
+  function enSpoken(t) { return t.abbr ? t.sub : t.en; }
 
   listEl.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var card = b.closest('.card'); var t = byId[card.dataset.id];
     var act = b.dataset.act;
     if (act === 'speak') speakTerm(t, b);
-    else if (act === 'say-en') speak([{ text: t.en, lang: 'en' }]);
-    else if (act === 'say-fr') speak([{ text: t.fr, lang: 'fr' }]);
+    else if (act === 'say-en') speak([{ text: enSpoken(t), lang: 'en' }]);
+    else if (act === 'say-fr') speak([{ text: frSpoken(t.fr), lang: 'fr' }]);
     else if (act === 'fav') {
-      var k = favKey(t);
+      var k = t.fav;
       if (favs.has(k)) favs.delete(k); else favs.add(k);
       store.set('gcf-favs', Array.from(favs));
       var on = favs.has(k);
@@ -155,7 +204,7 @@
       if (state.cat === 'fav' && !on) { card.remove(); if (!listEl.children.length) render(); }
       toast(on ? 'Ajouté aux favoris' : 'Retiré des favoris');
     } else if (act === 'copy') {
-      var txt = t.en + ' — ' + t.fr;
+      var txt = t.en + (t.sub ? ' (' + t.sub + ')' : '') + ' — ' + t.fr;
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
         .then(function () { toast('Copié : ' + txt); }, function () { toast('Copie impossible'); });
     }
@@ -213,8 +262,8 @@
     });
   }
   function speakTerm(t, btn) {
-    var parts = [{ text: t.en, lang: 'en' }, { text: t.fr, lang: 'fr' }];
-    if (vset.def) parts.push({ text: t.def, lang: 'fr' });
+    var parts = [{ text: enSpoken(t), lang: 'en' }, { text: frSpoken(t.fr), lang: 'fr' }];
+    if (vset.def && t.def) parts.push({ text: t.def, lang: 'fr' });
     speak(parts, btn);
   }
 
@@ -283,6 +332,7 @@
     });
   }
 
+  renderTabs();
   renderCats();
   render();
 })();
